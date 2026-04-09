@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+
+# Local Jira snapshot (may contain real keys/names). Peers: copy monopoly-sprint.example.json
+dashboard/data/monopoly-sprint.json

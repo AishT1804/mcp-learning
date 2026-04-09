@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Monopoly - Professional Sprint Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --primary-dark: #1e3a8a;
+            --accent: #0ea5e9;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #334155;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #0c1929 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            padding: 24px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding: 20px 24px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+        
+        .header-left h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary-light), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .header-left .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(5, 150, 105, 0.15);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(5, 150, 105, 0.3);
+        }
+        
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.4); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 8px rgba(5, 150, 105, 0); }
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+        
+        .card:hover {
+            border-color: var(--primary-light);
+            transform: translateY(-2px);
+        }
+        
+        .card-title {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .span-1 { grid-column: span 1; }
+        .span-2 { grid-column: span 2; }
+        .span-3 { grid-column: span 3; }
+        .span-4 { grid-column: span 4; }
+        .span-6 { grid-column: span 6; }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+        
+        .metric-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+        
+        .change-up { background: rgba(5, 150, 105, 0.15); color: var(--success); }
+        .change-down { background: rgba(220, 38, 38, 0.15); color: var(--danger); }
+        .change-neutral { background: rgba(148, 163, 184, 0.15); color: var(--text-secondary); }
+        
+        .color-blue { color: var(--primary-light); }
+        .color-cyan { color: var(--accent); }
+        .color-green { color: var(--success); }
+        .color-yellow { color: var(--warning); }
+        .color-red { color: var(--danger); }
+        
+        .progress-ring {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+        
+        .progress-ring svg { transform: rotate(-90deg); }
+        .progress-ring circle { fill: none; stroke-width: 8; }
+        .progress-ring .bg { stroke: var(--border); }
+        .progress-ring .progress { 
+            stroke: url(#blueGradient);
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        .progress-ring .center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        
+        .progress-ring .center-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-light);
+        }
+        
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .status-row:last-child { border-bottom: none; }
+        
+        .status-row .label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .dot-done { background: var(--success); }
+        .dot-progress { background: var(--warning); }
+        .dot-todo { background: var(--primary-light); }
+        .dot-blocked { background: var(--danger); }
+        
+        .chart-container {
+            position: relative;
+            height: 200px;
+            margin-top: 12px;
+        }
+        
+        .chart-tall { height: 280px; }
+        
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+        
+        .team-card {
+            background: rgba(30, 64, 175, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        
+        .team-card .name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .team-card .stats {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+        }
+        
+        .team-card .stat-num {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .team-card .stat-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+        
+        .team-card.warning {
+            background: rgba(220, 38, 38, 0.1);
+            border-color: rgba(220, 38, 38, 0.3);
+        }
+        
+        .goals-list {
+            margin-top: 12px;
+        }
+        
+        .goal-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(30, 64, 175, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--primary-light);
+        }
+        
+        .goal-item.completed {
+            border-left-color: var(--success);
+            background: rgba(5, 150, 105, 0.05);
+        }
+        
+        .goal-item.at-risk {
+            border-left-color: var(--danger);
+            background: rgba(220, 38, 38, 0.05);
+        }
+        
+        .goal-icon { font-size: 1.2rem; }
+        
+        .goal-text {
+            flex: 1;
+            font-size: 0.9rem;
+        }
+        
+        .goal-status {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+        
+        .goal-status.done { background: rgba(5, 150, 105, 0.2); color: var(--success); }
+        .goal-status.progress { background: rgba(217, 119, 6, 0.2); color: var(--warning); }
+        .goal-status.blocked { background: rgba(220, 38, 38, 0.2); color: var(--danger); }
+        
+        .dependency-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .dependency-arrow {
+            color: var(--accent);
+            font-size: 1.1rem;
+        }
+        
+        .dependency-blocked {
+            border: 1px solid rgba(220, 38, 38, 0.3);
+        }
+        
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        
+        .metric-box {
+            background: var(--bg-dark);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+        
+        .metric-box .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .metric-box .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        .bug-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(220, 38, 38, 0.08);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(220, 38, 38, 0.2);
+        }
+        
+        .bug-key {
+            font-weight: 600;
+            color: var(--danger);
+            font-size: 0.85rem;
+        }
+        
+        .bug-title {
+            flex: 1;
+            font-size: 0.85rem;
+        }
+        
+        .bug-status {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(217, 119, 6, 0.2);
+            color: var(--warning);
+        }
+        
+        .alert-banner {
+            grid-column: span 6;
+            background: linear-gradient(90deg, rgba(220, 38, 38, 0.15), rgba(220, 38, 38, 0.05));
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 12px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .alert-icon { font-size: 1.5rem; }
+        .alert-text { flex: 1; }
+        .alert-text strong { color: var(--danger); }
+        
+        .footer {
+            text-align: center;
+            margin-top: 24px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        
+        @media (max-width: 1400px) {
+            .dashboard { grid-template-columns: repeat(4, 1fr); }
+            .span-6 { grid-column: span 4; }
+            .span-3 { grid-column: span 2; }
+        }
+        
+        @media (max-width: 1000px) {
+            .dashboard { grid-template-columns: repeat(2, 1fr); }
+            .span-6, .span-4, .span-3 { grid-column: span 2; }
+        }
+        
+        #loadingOverlay, #dataError {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.92);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            padding: 24px;
+            text-align: center;
+        }
+        #dataError { background: rgba(15, 23, 42, 0.95); }
+        #dataError .box {
+            max-width: 520px;
+            background: var(--bg-card);
+            border: 1px solid var(--danger);
+            border-radius: 12px;
+            padding: 24px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        #dataError code { color: var(--accent); font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" style="display: flex;">
+        <div style="color: var(--text-secondary);">Loading sprint data…</div>
+    </div>
+    <div id="dataError">
+        <div class="box">
+            <strong style="color: var(--danger);">Live data unavailable</strong>
+            <p id="dataErrorText" style="margin-top: 12px;"></p>
+        </div>
+    </div>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>📊 Team Monopoly - Sprint Dashboard</h1>
+                <p class="subtitle" id="dashSubtitle">Project BEDROCK | Board #4626 | Loading…</p>
+            </div>
+            <div class="header-right">
+                <div class="live-indicator">
+                    <div class="live-dot"></div>
+                    <span id="liveLabel">Live Data</span>
+                </div>
+                <div style="color: var(--text-muted); font-size: 0.85rem;" id="lastUpdated">
+                    Updated: --
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <!-- Alert Banner -->
+            <div class="alert-banner" id="alertBanner">
+                <span class="alert-icon">⚠️</span>
+                <div class="alert-text" id="alertBannerText">Loading…</div>
+            </div>
+            
+            <!-- Row 1: Key Metrics -->
+            <div class="card span-1">
+                <div class="card-title">📅 Sprint</div>
+                <div class="metric-value color-blue" id="mSprintNum">—</div>
+                <div class="metric-label" id="mSprintLabel">—</div>
+                <div class="metric-change change-down" id="mSprintDays">—</div>
+            </div>
+            
+            <div class="card span-1">
+                <div class="card-title">✅ Completion</div>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <div>
+                        <div class="metric-value color-cyan" id="mCompletionPct">—</div>
+                        <div class="metric-label" id="mCompletionSub">—</div>
+                    </div>
+                    <div class="progress-ring">
+                        <svg width="100" height="100">
+                            <defs>
+                                <linearGradient id="blueGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#1e40af"/>
+                                    <stop offset="100%" style="stop-color:#0ea5e9"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="bg" cx="50" cy="50" r="40"/>
+                            <circle class="progress" id="progressCircle" cx="50" cy="50" r="40" 
+                                    stroke-dasharray="251" stroke-dashoffset="251"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card span-1">
+                <div class="card-title">⏱️ Cycle Time</div>
+                <div class="metric-value color-green" id="mCycle">—</div>
+                <div class="metric-label" id="mCycleSub">Avg days (done items)</div>
+                <div class="metric-change change-neutral">From resolution dates</div>
+            </div>
+            
+            <div class="card span-1">
+                <div class="card-title">📊 Story Points</div>
+                <div class="metric-value color-blue" id="mPoints">—</div>
+                <div class="metric-label">Committed (sprint)</div>
+                <div class="metric-change change-neutral" id="mPointsSub">—</div>
+            </div>
+            
+            <div class="card span-1">
+                <div class="card-title">🐛 Bug Rate</div>
+                <div class="metric-value color-yellow" id="mBugRate">—</div>
+                <div class="metric-label" id="mBugSub">—</div>
+                <div class="metric-change change-neutral">Share of sprint issues</div>
+            </div>
+            
+            <div class="card span-1">
+                <div class="card-title">🚫 Blockers</div>
+                <div class="metric-value color-red" id="mBlockerCount">—</div>
+                <div class="metric-label">Blocked / not ready</div>
+                <div class="metric-change change-neutral" id="mBlockerSub">—</div>
+            </div>
+            
+            <!-- Row 2: Sprint Goals -->
+            <div class="card span-3">
+                <div class="card-title">🎯 Sprint Goals & blockers</div>
+                <div class="goals-list" id="goalsList"></div>
+            </div>
+            
+            <!-- Dependencies -->
+            <div class="card span-3">
+                <div class="card-title">🔗 Dependencies & Blockers</div>
+                <div style="margin-top: 12px;" id="depsList"></div>
+            </div>
+            
+            <!-- Cumulative Flow -->
+            <div class="card span-3">
+                <div class="card-title">📈 Cumulative Flow Diagram</div>
+                <div class="chart-container chart-tall">
+                    <canvas id="cumulativeFlowChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Bug & Quality Metrics -->
+            <div class="card span-3">
+                <div class="card-title">🐛 Bug & Quality Metrics</div>
+                <div class="metric-grid">
+                    <div class="metric-box">
+                        <div class="value color-red" id="bugOpenCount">—</div>
+                        <div class="label">Open Bugs</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="value color-green" id="bugFixedCount">—</div>
+                        <div class="label">Bugs Fixed</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="value color-yellow" id="bugTestingCount">—</div>
+                        <div class="label">In Testing</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="value color-blue" id="nonBugRate">—</div>
+                        <div class="label">Non-Bug Rate</div>
+                    </div>
+                </div>
+                <div style="margin-top: 16px;" id="bugItems"></div>
+            </div>
+            
+            <!-- Burndown Chart -->
+            <div class="card span-3">
+                <div class="card-title">📉 Burndown Chart</div>
+                <div class="chart-container chart-tall">
+                    <canvas id="burndownChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Velocity with Story Points -->
+            <div class="card span-3">
+                <div class="card-title">📊 Velocity Trend (Story Points)</div>
+                <div class="chart-container chart-tall">
+                    <canvas id="velocityChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Status Breakdown -->
+            <div class="card span-2">
+                <div class="card-title">📋 Status Breakdown</div>
+                <div id="statusBreakdown"></div>
+            </div>
+            
+            <!-- Cycle Time Distribution -->
+            <div class="card span-2">
+                <div class="card-title">⏱️ Cycle Time Distribution</div>
+                <div class="chart-container">
+                    <canvas id="cycleTimeChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Issue Types -->
+            <div class="card span-2">
+                <div class="card-title">📊 Issue Types</div>
+                <div class="chart-container">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Team Performance -->
+            <div class="card span-6">
+                <div class="card-title">👥 Team Performance</div>
+                <div class="team-grid" id="teamGrid"></div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>BA Workflow MCP Dashboard | Team Monopoly | JSON refresh: <code>npm run dashboard:fetch</code> | UI poll: 2 min | Serve: <code>npm run dashboard:serve</code></p>
+        </div>
+    </div>
+    
+    <script src="sprint-dashboard-app.js"></script>
+</body>
+</html>

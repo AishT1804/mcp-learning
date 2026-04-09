@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Monopoly - Live Sprint Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .header-left h1 {
+            font-size: 2rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .header-left .subtitle {
+            color: #94a3b8;
+            font-size: 1rem;
+            margin-top: 4px;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .refresh-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #10b981;
+            font-size: 0.9rem;
+        }
+        
+        .refresh-dot {
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .last-updated {
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+        
+        .card-title {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card-span-2 { grid-column: span 2; }
+        .card-span-3 { grid-column: span 3; }
+        .card-span-4 { grid-column: span 4; }
+        
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        
+        .metric-large {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .metric-medium {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        .metric-label {
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-top: 6px;
+        }
+        
+        .metric-change {
+            font-size: 0.85rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        
+        .change-up { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .change-down { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        .change-neutral { background: rgba(100, 116, 139, 0.2); color: #94a3b8; }
+        
+        .color-cyan { color: #00d4ff; }
+        .color-green { color: #10b981; }
+        .color-yellow { color: #f59e0b; }
+        .color-red { color: #ef4444; }
+        .color-purple { color: #8b5cf6; }
+        .color-blue { color: #6366f1; }
+        
+        .progress-ring {
+            position: relative;
+            width: 120px;
+            height: 120px;
+        }
+        
+        .progress-ring svg {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring circle {
+            fill: none;
+            stroke-width: 8;
+        }
+        
+        .progress-ring .bg { stroke: rgba(255,255,255,0.1); }
+        .progress-ring .progress { 
+            stroke: url(#gradient);
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        .progress-ring .value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .status-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        
+        .status-pill .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .dot-done { background: #10b981; }
+        .dot-progress { background: #f59e0b; }
+        .dot-todo { background: #6366f1; }
+        .dot-blocked { background: #ef4444; }
+        
+        .mini-chart {
+            height: 60px;
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            margin-top: 12px;
+        }
+        
+        .mini-bar {
+            flex: 1;
+            background: linear-gradient(180deg, #00d4ff, #0066ff);
+            border-radius: 4px 4px 0 0;
+            min-width: 20px;
+            transition: height 0.3s ease;
+        }
+        
+        .burndown-chart {
+            height: 200px;
+            position: relative;
+            margin-top: 16px;
+        }
+        
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        
+        .team-member {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+        
+        .team-member .name {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .team-member .stats {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            font-size: 0.8rem;
+        }
+        
+        .team-member .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .team-member .stat-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .risk-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border-left: 3px solid #ef4444;
+        }
+        
+        .risk-item.warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-left-color: #f59e0b;
+        }
+        
+        .risk-icon { font-size: 1.2rem; }
+        
+        .risk-content { flex: 1; }
+        
+        .risk-title { font-weight: 600; font-size: 0.9rem; }
+        
+        .risk-desc { color: #94a3b8; font-size: 0.8rem; margin-top: 4px; }
+        
+        .ac-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .ac-status .icon { font-size: 1rem; }
+        .ac-status .text { flex: 1; font-size: 0.85rem; }
+        .ac-status .count { 
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .timeline {
+            display: flex;
+            margin-top: 16px;
+            position: relative;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+        }
+        
+        .timeline-point {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .timeline-point .dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #64748b;
+            margin-bottom: 8px;
+        }
+        
+        .timeline-point.completed .dot { background: #10b981; }
+        .timeline-point.current .dot { 
+            background: #00d4ff; 
+            box-shadow: 0 0 10px #00d4ff;
+        }
+        .timeline-point.future .dot { background: #374151; }
+        
+        .timeline-point .label {
+            font-size: 0.7rem;
+            color: #64748b;
+            text-align: center;
+        }
+        
+        .blocker-card {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05));
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+        
+        .blocker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .blocker-key {
+            font-weight: 700;
+            color: #ef4444;
+        }
+        
+        .blocker-priority {
+            background: #ef4444;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            color: #475569;
+            font-size: 0.85rem;
+        }
+        
+        .refresh-btn {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .refresh-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard { grid-template-columns: repeat(2, 1fr); }
+            .card-span-3 { grid-column: span 2; }
+            .card-span-4 { grid-column: span 2; }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .card-span-2, .card-span-3, .card-span-4 { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>🎯 Team Monopoly - Sprint Dashboard</h1>
+            <p class="subtitle">Project BEDROCK | Board #4626</p>
+        </div>
+        <div class="header-right">
+            <div class="refresh-indicator">
+                <div class="refresh-dot"></div>
+                <span>Live</span>
+            </div>
+            <div class="last-updated" id="lastUpdated">Last updated: --</div>
+            <button class="refresh-btn" onclick="location.reload()">↻ Refresh</button>
+        </div>
+    </div>
+    
+    <div class="dashboard">
+        <!-- Row 1: Key Metrics -->
+        <div class="card">
+            <div class="card-title">📊 Sprint</div>
+            <div class="metric-large color-cyan">22</div>
+            <div class="metric-label">Mar 16 - Mar 30</div>
+            <div class="timeline">
+                <div class="timeline-point completed"><div class="dot"></div><div class="label">Start</div></div>
+                <div class="timeline-point completed"><div class="dot"></div><div class="label">Week 1</div></div>
+                <div class="timeline-point current"><div class="dot"></div><div class="label">Now</div></div>
+                <div class="timeline-point future"><div class="dot"></div><div class="label">End</div></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">✅ Completion</div>
+            <div class="metric-row">
+                <div>
+                    <div class="metric-large color-green">53.1%</div>
+                    <div class="metric-label">17 of 32 items</div>
+                </div>
+                <div class="progress-ring">
+                    <svg width="120" height="120">
+                        <defs>
+                            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#10b981"/>
+                                <stop offset="100%" style="stop-color:#00d4ff"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="bg" cx="60" cy="60" r="50"/>
+                        <circle class="progress" cx="60" cy="60" r="50" 
+                                stroke-dasharray="314" 
+                                stroke-dashoffset="147"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">⏱️ Time Remaining</div>
+            <div class="metric-row">
+                <div>
+                    <div class="metric-large color-red">2</div>
+                    <div class="metric-label">Days Left</div>
+                </div>
+                <div class="metric-change change-down">↓ 84% elapsed</div>
+            </div>
+            <div class="mini-chart">
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #10b981;"></div>
+                <div class="mini-bar" style="height: 100%; background: #00d4ff;"></div>
+                <div class="mini-bar" style="height: 60%; background: #374151;"></div>
+                <div class="mini-bar" style="height: 60%; background: #374151;"></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">🎯 Sprint Health</div>
+            <div class="metric-large color-yellow">AT RISK</div>
+            <div class="metric-label">Action required on blockers</div>
+            <div class="status-pills">
+                <div class="status-pill"><div class="dot dot-blocked"></div>1 Blocked</div>
+                <div class="status-pill"><div class="dot dot-todo"></div>6 Unassigned</div>
+            </div>
+        </div>
+        
+        <!-- Row 2: Status & Burndown -->
+        <div class="card card-span-2">
+            <div class="card-title">📈 Burndown Chart</div>
+            <div class="burndown-chart">
+                <canvas id="burndownChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📋 Status Breakdown</div>
+            <div class="status-pills" style="flex-direction: column;">
+                <div class="ac-status">
+                    <span class="icon">✅</span>
+                    <span class="text">Done</span>
+                    <span class="count" style="background: rgba(16,185,129,0.2); color: #10b981;">17</span>
+                </div>
+                <div class="ac-status">
+                    <span class="icon">🔄</span>
+                    <span class="text">In Progress</span>
+                    <span class="count" style="background: rgba(245,158,11,0.2); color: #f59e0b;">7</span>
+                </div>
+                <div class="ac-status">
+                    <span class="icon">📝</span>
+                    <span class="text">To Do</span>
+                    <span class="count" style="background: rgba(99,102,241,0.2); color: #6366f1;">7</span>
+                </div>
+                <div class="ac-status">
+                    <span class="icon">🚫</span>
+                    <span class="text">Blocked</span>
+                    <span class="count" style="background: rgba(239,68,68,0.2); color: #ef4444;">1</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📊 Issue Types</div>
+            <div style="height: 180px;">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Row 3: Team & Velocity -->
+        <div class="card card-span-2">
+            <div class="card-title">👥 Team Performance</div>
+            <div class="team-grid">
+                <div class="team-member">
+                    <div class="name">Nic Stronell</div>
+                    <div class="stats">
+                        <div class="stat"><div class="stat-value color-green">5</div><div>Done</div></div>
+                        <div class="stat"><div class="stat-value color-yellow">0</div><div>WIP</div></div>
+                        <div class="stat"><div class="stat-value color-blue">5</div><div>ToDo</div></div>
+                    </div>
+                </div>
+                <div class="team-member">
+                    <div class="name">Katie Venables</div>
+                    <div class="stats">
+                        <div class="stat"><div class="stat-value color-green">4</div><div>Done</div></div>
+                        <div class="stat"><div class="stat-value color-yellow">1</div><div>WIP</div></div>
+                        <div class="stat"><div class="stat-value color-blue">0</div><div>ToDo</div></div>
+                    </div>
+                </div>
+                <div class="team-member">
+                    <div class="name">Tao Zhang</div>
+                    <div class="stats">
+                        <div class="stat"><div class="stat-value color-green">2</div><div>Done</div></div>
+                        <div class="stat"><div class="stat-value color-yellow">2</div><div>WIP</div></div>
+                        <div class="stat"><div class="stat-value color-blue">1</div><div>ToDo</div></div>
+                    </div>
+                </div>
+                <div class="team-member">
+                    <div class="name">Mahsa Ranjbar</div>
+                    <div class="stats">
+                        <div class="stat"><div class="stat-value color-green">2</div><div>Done</div></div>
+                        <div class="stat"><div class="stat-value color-yellow">2</div><div>WIP</div></div>
+                        <div class="stat"><div class="stat-value color-blue">2</div><div>ToDo</div></div>
+                    </div>
+                </div>
+                <div class="team-member">
+                    <div class="name">Aishwarya Tayade</div>
+                    <div class="stats">
+                        <div class="stat"><div class="stat-value color-green">2</div><div>Done</div></div>
+                        <div class="stat"><div class="stat-value color-yellow">1</div><div>WIP</div></div>
+                        <div class="stat"><div class="stat-value color-blue">0</div><div>ToDo</div></div>
+                    </div>
+                </div>
+                <div class="team-member" style="border: 1px solid rgba(239,68,68,0.3);">
+                    <div class="name" style="color: #ef4444;">⚠️ Unassigned</div>
+                    <div class="stats">
+                        <div class="stat"><div class="stat-value color-green">1</div><div>Done</div></div>
+                        <div class="stat"><div class="stat-value color-yellow">0</div><div>WIP</div></div>
+                        <div class="stat"><div class="stat-value color-red">6</div><div>ToDo</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card card-span-2">
+            <div class="card-title">📈 Velocity Trend (6 Sprints)</div>
+            <div style="height: 180px;">
+                <canvas id="velocityChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Row 4: Risks & Blockers -->
+        <div class="card card-span-2">
+            <div class="card-title">⚠️ Risks & Issues</div>
+            <div class="risk-item">
+                <div class="risk-icon">🚫</div>
+                <div class="risk-content">
+                    <div class="risk-title">BEDROCK-3966 Blocked - Highest Priority</div>
+                    <div class="risk-desc">Implement Push Model Option 4 - 7/8 subtasks done but parent blocked</div>
+                </div>
+            </div>
+            <div class="risk-item warning">
+                <div class="risk-icon">⏰</div>
+                <div class="risk-content">
+                    <div class="risk-title">Sprint At Risk - 2 Days Remaining</div>
+                    <div class="risk-desc">53% completion with 15 items remaining. May need carry-over planning.</div>
+                </div>
+            </div>
+            <div class="risk-item warning">
+                <div class="risk-icon">👤</div>
+                <div class="risk-content">
+                    <div class="risk-title">6 Items Unassigned</div>
+                    <div class="risk-desc">Including BEDROCK-4196 (Highest priority) - needs immediate assignment</div>
+                </div>
+            </div>
+            <div class="risk-item warning">
+                <div class="risk-icon">🐛</div>
+                <div class="risk-content">
+                    <div class="risk-title">2 Bugs Open</div>
+                    <div class="risk-desc">BEDROCK-4201 in testing, potential quality risk for release</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">🚫 Blocked Item Details</div>
+            <div class="blocker-card">
+                <div class="blocker-header">
+                    <span class="blocker-key">BEDROCK-3966</span>
+                    <span class="blocker-priority">HIGHEST</span>
+                </div>
+                <div style="font-size: 0.9rem; margin-bottom: 8px;">Implement Push Model Option 4</div>
+                <div style="font-size: 0.8rem; color: #94a3b8;">
+                    <div>👤 Nic Stronell</div>
+                    <div>📊 Subtasks: 7/8 Done</div>
+                    <div>⏱️ Blocked for: 11 days</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📝 Acceptance Criteria Status</div>
+            <div class="ac-status">
+                <span class="icon">✅</span>
+                <span class="text">Stories with AC</span>
+                <span class="count" style="background: rgba(16,185,129,0.2); color: #10b981;">3/3</span>
+            </div>
+            <div class="ac-status">
+                <span class="icon">📋</span>
+                <span class="text">Tasks with Description</span>
+                <span class="count" style="background: rgba(245,158,11,0.2); color: #f59e0b;">12/14</span>
+            </div>
+            <div class="ac-status">
+                <span class="icon">🔗</span>
+                <span class="text">Items with Links</span>
+                <span class="count" style="background: rgba(99,102,241,0.2); color: #6366f1;">8/38</span>
+            </div>
+            <div class="ac-status">
+                <span class="icon">🏷️</span>
+                <span class="text">Items with Labels</span>
+                <span class="count" style="background: rgba(139,92,246,0.2); color: #8b5cf6;">5/38</span>
+            </div>
+        </div>
+        
+        <!-- Row 5: Carry-over & Recommendations -->
+        <div class="card card-span-2">
+            <div class="card-title">📦 Likely Carry-Over Items (Sprint 23)</div>
+            <table style="width: 100%; margin-top: 12px; font-size: 0.85rem;">
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <td style="padding: 10px; color: #6366f1;">BEDROCK-4048</td>
+                    <td style="padding: 10px;">ARL Serial Number Split Management</td>
+                    <td style="padding: 10px;"><span style="background: rgba(139,92,246,0.2); color: #8b5cf6; padding: 2px 8px; border-radius: 4px;">Epic</span></td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <td style="padding: 10px; color: #6366f1;">BEDROCK-4049</td>
+                    <td style="padding: 10px;">End-to-End Free Period Experience</td>
+                    <td style="padding: 10px;"><span style="background: rgba(139,92,246,0.2); color: #8b5cf6; padding: 2px 8px; border-radius: 4px;">Epic</span></td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <td style="padding: 10px; color: #6366f1;">BEDROCK-4196</td>
+                    <td style="padding: 10px;">Investigate E2E timing of sTOS transactions</td>
+                    <td style="padding: 10px;"><span style="background: rgba(239,68,68,0.2); color: #ef4444; padding: 2px 8px; border-radius: 4px;">Highest</span></td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; color: #6366f1;">BEDROCK-3970</td>
+                    <td style="padding: 10px;">Clean up old options</td>
+                    <td style="padding: 10px;"><span style="background: rgba(100,116,139,0.2); color: #94a3b8; padding: 2px 8px; border-radius: 4px;">Could</span></td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="card card-span-2">
+            <div class="card-title">💡 Recommendations</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+                <div style="background: rgba(239,68,68,0.1); padding: 14px; border-radius: 10px; border-left: 3px solid #ef4444;">
+                    <div style="font-weight: 600; margin-bottom: 6px;">🔴 Immediate</div>
+                    <div style="font-size: 0.85rem; color: #94a3b8;">
+                        • Unblock BEDROCK-3966<br>
+                        • Assign BEDROCK-4196<br>
+                        • Complete bug testing
+                    </div>
+                </div>
+                <div style="background: rgba(245,158,11,0.1); padding: 14px; border-radius: 10px; border-left: 3px solid #f59e0b;">
+                    <div style="font-weight: 600; margin-bottom: 6px;">🟡 Today</div>
+                    <div style="font-size: 0.85rem; color: #94a3b8;">
+                        • Focus on In Progress items<br>
+                        • Plan carry-over for Sprint 23<br>
+                        • Update stakeholders on risks
+                    </div>
+                </div>
+                <div style="background: rgba(99,102,241,0.1); padding: 14px; border-radius: 10px; border-left: 3px solid #6366f1;">
+                    <div style="font-weight: 600; margin-bottom: 6px;">🔵 This Sprint</div>
+                    <div style="font-size: 0.85rem; color: #94a3b8;">
+                        • Complete all In Testing items<br>
+                        • Document blockers reasons<br>
+                        • Prep retrospective items
+                    </div>
+                </div>
+                <div style="background: rgba(16,185,129,0.1); padding: 14px; border-radius: 10px; border-left: 3px solid #10b981;">
+                    <div style="font-weight: 600; margin-bottom: 6px;">🟢 Process</div>
+                    <div style="font-size: 0.85rem; color: #94a3b8;">
+                        • Assign items at sprint start<br>
+                        • Break down Epics before sprint<br>
+                        • Update item descriptions
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>🚀 BA Workflow MCP Dashboard | Team Monopoly | Project BEDROCK</p>
+        <p>Data Source: Jira (arlive.atlassian.net) | Auto-refresh: 5 minutes</p>
+    </div>
+    
+    <script>
+        // Update timestamp
+        document.getElementById('lastUpdated').textContent = 'Last updated: ' + new Date().toLocaleString();
+        
+        // Auto-refresh every 5 minutes
+        setTimeout(() => location.reload(), 300000);
+        
+        // Burndown Chart
+        const burndownCtx = document.getElementById('burndownChart').getContext('2d');
+        new Chart(burndownCtx, {
+            type: 'line',
+            data: {
+                labels: ['Mar 16', 'Mar 18', 'Mar 20', 'Mar 22', 'Mar 24', 'Mar 26', 'Mar 27', 'Mar 28', 'Mar 30'],
+                datasets: [{
+                    label: 'Ideal',
+                    data: [32, 28, 24, 20, 16, 12, 10, 6, 0],
+                    borderColor: 'rgba(100, 116, 139, 0.5)',
+                    borderDash: [5, 5],
+                    fill: false,
+                    tension: 0
+                }, {
+                    label: 'Actual',
+                    data: [32, 30, 27, 24, 21, 18, 15, null, null],
+                    borderColor: '#00d4ff',
+                    backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        labels: { color: '#94a3b8' },
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    x: { 
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#64748b' }
+                    },
+                    y: { 
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#64748b' },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        // Issue Types Chart
+        const typeCtx = document.getElementById('typeChart').getContext('2d');
+        new Chart(typeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Sub-tasks', 'Tasks', 'Stories', 'Bugs', 'Discovery', 'Epics'],
+                datasets: [{
+                    data: [15, 14, 3, 2, 2, 2],
+                    backgroundColor: ['#6366f1', '#00d4ff', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'right',
+                        labels: { color: '#94a3b8', boxWidth: 12, padding: 8, font: { size: 10 } }
+                    }
+                }
+            }
+        });
+        
+        // Velocity Chart
+        const velocityCtx = document.getElementById('velocityChart').getContext('2d');
+        new Chart(velocityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Sprint 4', 'Sprint 5', 'Sprint 6', 'Sprint 7', 'Sprint 8', 'Sprint 9'],
+                datasets: [{
+                    label: 'Completed',
+                    data: [25, 30, 34, 56, 44, 30],
+                    backgroundColor: 'rgba(0, 212, 255, 0.7)',
+                    borderRadius: 6
+                }, {
+                    label: 'Avg (36.5)',
+                    data: [36.5, 36.5, 36.5, 36.5, 36.5, 36.5],
+                    type: 'line',
+                    borderColor: '#f59e0b',
+                    borderDash: [5, 5],
+                    fill: false,
+                    pointRadius: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        labels: { color: '#94a3b8' },
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    x: { 
+                        grid: { display: false },
+                        ticks: { color: '#64748b' }
+                    },
+                    y: { 
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#64748b' },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

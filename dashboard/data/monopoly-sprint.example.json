@@ -1,0 +1,187 @@
+{
+  "fetchedAt": "2026-01-15T12:00:00.000Z",
+  "boardId": 1000,
+  "teamName": "Demo",
+  "sprint": {
+    "id": 1,
+    "name": "Demo Sprint 2",
+    "state": "active",
+    "startDate": "2026-01-01T00:00:00.000Z",
+    "endDate": "2026-01-20T23:59:59.000Z",
+    "goal": "Sample sprint for dashboard preview"
+  },
+  "issues": [
+    {
+      "key": "DEMO-101",
+      "summary": "Example completed task",
+      "status": "Done",
+      "statusCategory": "done",
+      "done": true,
+      "type": "Task",
+      "priority": "Medium",
+      "assignee": "Alex Example",
+      "storyPoints": 2,
+      "created": "2025-12-20T10:00:00.000Z",
+      "updated": "2026-01-10T10:00:00.000Z",
+      "resolutiondate": "2026-01-10T10:00:00.000Z",
+      "cycleDays": 3
+    },
+    {
+      "key": "DEMO-102",
+      "summary": "Work in progress item",
+      "status": "In Development",
+      "statusCategory": "indeterminate",
+      "done": false,
+      "type": "Task",
+      "priority": "High",
+      "assignee": "Alex Example",
+      "storyPoints": 3,
+      "created": "2026-01-02T10:00:00.000Z",
+      "updated": "2026-01-12T10:00:00.000Z",
+      "resolutiondate": null,
+      "cycleDays": null
+    },
+    {
+      "key": "DEMO-103",
+      "summary": "Open backlog item",
+      "status": "To Do",
+      "statusCategory": "new",
+      "done": false,
+      "type": "Story",
+      "priority": "Could",
+      "assignee": null,
+      "storyPoints": 5,
+      "created": "2026-01-03T10:00:00.000Z",
+      "updated": "2026-01-03T10:00:00.000Z",
+      "resolutiondate": null,
+      "cycleDays": null
+    },
+    {
+      "key": "DEMO-104",
+      "summary": "Sample epic",
+      "status": "To Do",
+      "statusCategory": "new",
+      "done": false,
+      "type": "Epic",
+      "priority": "Medium",
+      "assignee": "Alex Example",
+      "storyPoints": null,
+      "created": "2026-01-04T10:00:00.000Z",
+      "updated": "2026-01-04T10:00:00.000Z",
+      "resolutiondate": null,
+      "cycleDays": null
+    },
+    {
+      "key": "DEMO-105",
+      "summary": "Blocked example",
+      "status": "Blocked",
+      "statusCategory": "indeterminate",
+      "done": false,
+      "type": "Task",
+      "priority": "Highest",
+      "assignee": "Alex Example",
+      "storyPoints": null,
+      "created": "2026-01-05T10:00:00.000Z",
+      "updated": "2026-01-11T10:00:00.000Z",
+      "resolutiondate": null,
+      "cycleDays": null
+    },
+    {
+      "key": "DEMO-106",
+      "summary": "Sample bug",
+      "status": "In Testing",
+      "statusCategory": "indeterminate",
+      "done": false,
+      "type": "Bug",
+      "priority": "Medium",
+      "assignee": "Alex Example",
+      "storyPoints": null,
+      "created": "2026-01-06T10:00:00.000Z",
+      "updated": "2026-01-12T10:00:00.000Z",
+      "resolutiondate": null,
+      "cycleDays": null
+    }
+  ],
+  "stats": {
+    "byStatus": {
+      "Done": 1,
+      "In Development": 1,
+      "To Do": 2,
+      "Blocked": 1,
+      "In Testing": 1
+    },
+    "byType": {
+      "Task": 3,
+      "Story": 1,
+      "Epic": 1,
+      "Bug": 1
+    },
+    "byAssignee": {
+      "Alex Example": {
+        "done": 1,
+        "wip": 3,
+        "todo": 1
+      },
+      "Unassigned": {
+        "done": 0,
+        "wip": 0,
+        "todo": 1
+      }
+    },
+    "done": 1,
+    "cancelled": 0,
+    "active": 6,
+    "total": 6,
+    "completionPct": 16.7,
+    "pointsTotal": 10,
+    "pointsDone": 2,
+    "avgCycle": 3,
+    "unassignedOpen": 1,
+    "bugs": [
+      {
+        "key": "DEMO-106",
+        "summary": "Sample bug",
+        "status": "In Testing",
+        "assignee": "Alex Example",
+        "done": false
+      }
+    ],
+    "bugCount": 1,
+    "bugsFixed": 0,
+    "bugsOpen": 1,
+    "bugRate": 16.7,
+    "blocked": [
+      {
+        "key": "DEMO-105",
+        "summary": "Blocked example",
+        "status": "Blocked",
+        "priority": "Highest",
+        "assignee": "Alex Example"
+      }
+    ]
+  },
+  "velocity": [
+    {
+      "id": 10,
+      "name": "Demo Sprint A",
+      "shortLabel": "1",
+      "totalIssues": 10,
+      "doneIssues": 8,
+      "storyPointsCommitted": null,
+      "storyPointsDone": null
+    },
+    {
+      "id": 11,
+      "name": "Demo Sprint B",
+      "shortLabel": "2",
+      "totalIssues": 12,
+      "doneIssues": 10,
+      "storyPointsCommitted": null,
+      "storyPointsDone": null
+    }
+  ],
+  "meta": {
+    "daysRemaining": 8,
+    "sprintNumber": "2"
+  }
+}

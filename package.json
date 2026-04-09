@@ -1,0 +1,39 @@
+{
+  "name": "ba-workflow-mcp",
+  "version": "1.0.0",
+  "description": "MCP Server for Business Analyst workflows - System Docs, Impact Analysis, Grooming Prep",
+  "main": "dist/index.js",
+  "bin": {
+    "ba-workflow-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "watch": "tsc --watch",
+    "dashboard:fetch": "node scripts/fetch-monopoly-sprint.mjs",
+    "dashboard:serve": "node scripts/serve-dashboard.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "business-analyst",
+    "jira",
+    "confluence",
+    "impact-analysis"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.3.0"
+  }
+}
