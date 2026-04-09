@@ -223,6 +223,16 @@ MCP Learning/
 - Use a personal access token instead of anonymous access
 - Consider implementing caching for frequently accessed data
 
+## Sprint dashboards (HTML)
+
+After `npm install`:
+
+1. **Demo without Jira:** copy `dashboard/data/monopoly-sprint.example.json` to `dashboard/data/monopoly-sprint.json`.
+2. **Live Jira data:** configure `.env` (see above), then `npm run dashboard:fetch`.
+3. **View:** `npm run dashboard:serve` and open `http://localhost:8765/sprint-dashboard.html` (or `sprint-dashboard-professional.html`). Use **Refresh** on the classic dashboard to re-fetch from Jira (requires the local server).
+
+The file `dashboard/data/monopoly-sprint.json` is **gitignored** so real sprint snapshots are not committed.
+
 ## License
 
 MIT
